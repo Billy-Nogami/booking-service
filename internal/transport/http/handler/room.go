@@ -70,3 +70,20 @@ func mapRoom(room domain.Room) openapi.Room {
 		CreatedAt:   &room.CreatedAt,
 	}
 }
+
+func mapSchedule(schedule domain.Schedule) openapi.Schedule {
+	daysOfWeek := make([]int, 0, len(schedule.DaysOfWeek))
+	for _, day := range schedule.DaysOfWeek {
+		daysOfWeek = append(daysOfWeek, int(day))
+	}
+
+	id := parseUUID(schedule.ID)
+
+	return openapi.Schedule{
+		Id:         &id,
+		RoomId:     parseUUID(schedule.RoomID),
+		DaysOfWeek: daysOfWeek,
+		StartTime:  schedule.StartTime,
+		EndTime:    schedule.EndTime,
+	}
+}

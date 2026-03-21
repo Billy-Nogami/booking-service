@@ -12,10 +12,11 @@ import (
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/config"
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/platform/migrations"
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/platform/postgres"
-	roomrepo "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/repository/postgres"
+	postgresrepo "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/repository/postgres"
 	httptransport "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/transport/http"
 	httphandler "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/transport/http/handler"
 	roomusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/room"
+	scheduleusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/schedule"
 )
 
 const shutdownTimeout = 10 * time.Second
@@ -33,9 +34,11 @@ func main() {
 		log.Fatalf("run migrations: %v", err)
 	}
 
-	roomRepository := roomrepo.NewRoomRepository(db)
+	roomRepository := postgresrepo.NewRoomRepository(db)
 	roomService := roomusecase.NewService(roomRepository)
-	apiHandler := httphandler.NewAPIHandler(roomService)
+	scheduleRepository := postgresrepo.NewScheduleRepository(db)
+	scheduleService := scheduleusecase.NewService(roomRepository, scheduleRepository)
+	apiHandler := httphandler.NewAPIHandler(roomService, scheduleService)
 
 	server := &http.Server{
 		Addr:              cfg.HTTP.Address,

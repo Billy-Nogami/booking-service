@@ -9,15 +9,20 @@ import (
 
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/transport/http/openapi"
 	roomusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/room"
+	scheduleusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/schedule"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 type APIHandler struct {
-	roomService *roomusecase.Service
+	roomService     *roomusecase.Service
+	scheduleService *scheduleusecase.Service
 }
 
-func NewAPIHandler(roomService *roomusecase.Service) *APIHandler {
-	return &APIHandler{roomService: roomService}
+func NewAPIHandler(roomService *roomusecase.Service, scheduleService *scheduleusecase.Service) *APIHandler {
+	return &APIHandler{
+		roomService:     roomService,
+		scheduleService: scheduleService,
+	}
 }
 
 func parseUUID(value string) openapi_types.UUID {

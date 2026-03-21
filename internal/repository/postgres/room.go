@@ -90,3 +90,20 @@ func (r *RoomRepository) List(ctx context.Context) ([]domain.Room, error) {
 
 	return rooms, nil
 }
+
+func (r *RoomRepository) ExistsByID(ctx context.Context, roomID string) (bool, error) {
+	const query = `
+		SELECT EXISTS (
+			SELECT 1
+			FROM rooms
+			WHERE id = $1
+		)
+	`
+
+	var exists bool
+	if err := r.db.QueryRowContext(ctx, query, roomID).Scan(&exists); err != nil {
+		return false, fmt.Errorf("check room exists by id: %w", err)
+	}
+
+	return exists, nil
+}
