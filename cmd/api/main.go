@@ -12,6 +12,10 @@ import (
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/config"
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/platform/migrations"
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/platform/postgres"
+	roomrepo "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/repository/postgres"
+	httptransport "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/transport/http"
+	httphandler "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/transport/http/handler"
+	roomusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/room"
 )
 
 const shutdownTimeout = 10 * time.Second
@@ -29,9 +33,13 @@ func main() {
 		log.Fatalf("run migrations: %v", err)
 	}
 
+	roomRepository := roomrepo.NewRoomRepository(db)
+	roomService := roomusecase.NewService(roomRepository)
+	apiHandler := httphandler.NewAPIHandler(roomService)
+
 	server := &http.Server{
 		Addr:              cfg.HTTP.Address,
-		Handler:           http.NewServeMux(),
+		Handler:           httptransport.NewRouter(apiHandler),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

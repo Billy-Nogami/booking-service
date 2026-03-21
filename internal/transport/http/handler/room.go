@@ -1,0 +1,72 @@
+package handler
+
+import (
+	"encoding/json"
+	"net/http"
+
+	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/domain"
+	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/transport/http/openapi"
+	roomusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/room"
+)
+
+func (h *APIHandler) PostRoomsCreate(w http.ResponseWriter, r *http.Request) {
+	var request openapi.PostRoomsCreateJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+		writeError(w, http.StatusBadRequest, openapi.INVALIDREQUEST, "invalid request body")
+		return
+	}
+
+	room, err := h.roomService.Create(r.Context(), roomusecase.CreateInput{
+		Name:        request.Name,
+		Description: request.Description,
+		Capacity:    request.Capacity,
+	})
+	if err != nil {
+		if roomusecase.IsInvalidInput(err) {
+			writeError(w, http.StatusBadRequest, openapi.INVALIDREQUEST, "invalid request")
+			return
+		}
+
+		writeInternalError(w)
+		return
+	}
+
+	response := struct {
+		Room openapi.Room `json:"room"`
+	}{
+		Room: mapRoom(room),
+	}
+
+	writeJSON(w, http.StatusCreated, response)
+}
+
+func (h *APIHandler) GetRoomsList(w http.ResponseWriter, r *http.Request) {
+	rooms, err := h.roomService.List(r.Context())
+	if err != nil {
+		writeInternalError(w)
+		return
+	}
+
+	items := make([]openapi.Room, 0, len(rooms))
+	for _, room := range rooms {
+		items = append(items, mapRoom(room))
+	}
+
+	response := struct {
+		Rooms []openapi.Room `json:"rooms"`
+	}{
+		Rooms: items,
+	}
+
+	writeJSON(w, http.StatusOK, response)
+}
+
+func mapRoom(room domain.Room) openapi.Room {
+	return openapi.Room{
+		Id:          parseUUID(room.ID),
+		Name:        room.Name,
+		Description: room.Description,
+		Capacity:    room.Capacity,
+		CreatedAt:   &room.CreatedAt,
+	}
+}
