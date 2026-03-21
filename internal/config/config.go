@@ -1,0 +1,89 @@
+package config
+
+import (
+	"fmt"
+	"os"
+	"strconv"
+)
+
+const (
+	defaultHTTPAddress  = ":8080"
+	defaultPostgresHost = "postgres"
+	defaultPostgresPort = 5432
+	defaultPostgresUser = "booking_service"
+	defaultPostgresPass = "booking_service"
+	defaultPostgresDB   = "booking_service"
+	defaultPostgresSSL  = "disable"
+	defaultMaxConns     = int32(10)
+)
+
+type Config struct {
+	HTTP     HTTPConfig
+	Postgres PostgresConfig
+}
+
+type HTTPConfig struct {
+	Address string
+}
+
+type PostgresConfig struct {
+	Host     string
+	Port     int
+	User     string
+	Password string
+	Database string
+	SSLMode  string
+	MaxConns int32
+}
+
+func Load() Config {
+	return Config{
+		HTTP: HTTPConfig{
+			Address: getEnv("APP_ADDRESS", defaultHTTPAddress),
+		},
+		Postgres: PostgresConfig{
+			Host:     getEnv("POSTGRES_HOST", defaultPostgresHost),
+			Port:     getEnvAsInt("POSTGRES_PORT", defaultPostgresPort),
+			User:     getEnv("POSTGRES_USER", defaultPostgresUser),
+			Password: getEnv("POSTGRES_PASSWORD", defaultPostgresPass),
+			Database: getEnv("POSTGRES_DB", defaultPostgresDB),
+			SSLMode:  getEnv("POSTGRES_SSL_MODE", defaultPostgresSSL),
+			MaxConns: int32(getEnvAsInt("POSTGRES_MAX_CONNS", int(defaultMaxConns))),
+		},
+	}
+}
+
+func (c PostgresConfig) DSN() string {
+	return fmt.Sprintf(
+		"postgres://%s:%s@%s:%d/%s?sslmode=%s",
+		c.User,
+		c.Password,
+		c.Host,
+		c.Port,
+		c.Database,
+		c.SSLMode,
+	)
+}
+
+func getEnv(key, fallback string) string {
+	value := os.Getenv(key)
+	if value == "" {
+		return fallback
+	}
+
+	return value
+}
+
+func getEnvAsInt(key string, fallback int) int {
+	value := os.Getenv(key)
+	if value == "" {
+		return fallback
+	}
+
+	parsed, err := strconv.Atoi(value)
+	if err != nil {
+		return fallback
+	}
+
+	return parsed
+}

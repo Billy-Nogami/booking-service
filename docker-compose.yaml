@@ -1,0 +1,36 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ADDRESS: ":8080"
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: booking_service
+      POSTGRES_PASSWORD: booking_service
+      POSTGRES_DB: booking_service
+      POSTGRES_SSL_MODE: disable
+      POSTGRES_MAX_CONNS: 10
+    ports:
+      - "8080:8080"
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: booking_service
+      POSTGRES_PASSWORD: booking_service
+      POSTGRES_DB: booking_service
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U booking_service -d booking_service"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:

@@ -1,3 +1,4 @@
+-- +goose Up
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
 CREATE TABLE users (
@@ -68,3 +69,12 @@ CREATE INDEX bookings_user_id_created_at_idx
 
 CREATE INDEX bookings_created_at_idx
     ON bookings (created_at DESC);
+
+-- +goose Down
+DROP TABLE IF EXISTS bookings;
+DROP TABLE IF EXISTS slots;
+DROP TABLE IF EXISTS schedules;
+DROP TABLE IF EXISTS rooms;
+DROP TABLE IF EXISTS users;
+
+DROP EXTENSION IF EXISTS btree_gist;
