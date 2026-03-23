@@ -17,6 +17,7 @@ import (
 	httphandler "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/transport/http/handler"
 	roomusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/room"
 	scheduleusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/schedule"
+	slotusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/slot"
 )
 
 const shutdownTimeout = 10 * time.Second
@@ -38,7 +39,9 @@ func main() {
 	roomService := roomusecase.NewService(roomRepository)
 	scheduleRepository := postgresrepo.NewScheduleRepository(db)
 	scheduleService := scheduleusecase.NewService(roomRepository, scheduleRepository)
-	apiHandler := httphandler.NewAPIHandler(roomService, scheduleService)
+	slotRepository := postgresrepo.NewSlotRepository(db)
+	slotService := slotusecase.NewService(roomRepository, scheduleRepository, slotRepository)
+	apiHandler := httphandler.NewAPIHandler(roomService, scheduleService, slotService)
 
 	server := &http.Server{
 		Addr:              cfg.HTTP.Address,

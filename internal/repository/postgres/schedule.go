@@ -67,3 +67,36 @@ func (r *ScheduleRepository) ExistsByRoomID(ctx context.Context, roomID string) 
 
 	return exists, nil
 }
+
+func (r *ScheduleRepository) GetByRoomID(ctx context.Context, roomID string) (domain.Schedule, bool, error) {
+	const query = `
+		SELECT id, room_id, days_of_week, to_char(start_time, 'HH24:MI'), to_char(end_time, 'HH24:MI')
+		FROM schedules
+		WHERE room_id = $1
+	`
+
+	var schedule domain.Schedule
+	var daysOfWeek []int16
+
+	err := r.db.QueryRowContext(ctx, query, roomID).Scan(
+		&schedule.ID,
+		&schedule.RoomID,
+		&daysOfWeek,
+		&schedule.StartTime,
+		&schedule.EndTime,
+	)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return domain.Schedule{}, false, nil
+		}
+
+		return domain.Schedule{}, false, fmt.Errorf("get schedule by room id: %w", err)
+	}
+
+	schedule.DaysOfWeek = make([]domain.Weekday, 0, len(daysOfWeek))
+	for _, day := range daysOfWeek {
+		schedule.DaysOfWeek = append(schedule.DaysOfWeek, domain.Weekday(day))
+	}
+
+	return schedule, true, nil
+}

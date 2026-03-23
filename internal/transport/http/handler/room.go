@@ -87,3 +87,12 @@ func mapSchedule(schedule domain.Schedule) openapi.Schedule {
 		EndTime:    schedule.EndTime,
 	}
 }
+
+func mapSlot(slot domain.Slot) openapi.Slot {
+	return openapi.Slot{
+		Id:     parseUUID(slot.ID),
+		RoomId: parseUUID(slot.RoomID),
+		Start:  slot.StartTime.UTC(),
+		End:    slot.EndTime.UTC(),
+	}
+}
