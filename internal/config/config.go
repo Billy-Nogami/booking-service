@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"time"
 )
 
 const (
@@ -15,10 +16,13 @@ const (
 	defaultPostgresDB   = "booking_service"
 	defaultPostgresSSL  = "disable"
 	defaultMaxConns     = int32(10)
+	defaultJWTSecret    = "booking-service-dev-secret"
+	defaultJWTTTL       = 24 * time.Hour
 )
 
 type Config struct {
 	HTTP     HTTPConfig
+	JWT      JWTConfig
 	Postgres PostgresConfig
 }
 
@@ -36,10 +40,19 @@ type PostgresConfig struct {
 	MaxConns int32
 }
 
+type JWTConfig struct {
+	Secret string
+	TTL    time.Duration
+}
+
 func Load() Config {
 	return Config{
 		HTTP: HTTPConfig{
 			Address: getEnv("APP_ADDRESS", defaultHTTPAddress),
+		},
+		JWT: JWTConfig{
+			Secret: getEnv("JWT_SECRET", defaultJWTSecret),
+			TTL:    getEnvAsDuration("JWT_TTL", defaultJWTTTL),
 		},
 		Postgres: PostgresConfig{
 			Host:     getEnv("POSTGRES_HOST", defaultPostgresHost),
@@ -81,6 +94,20 @@ func getEnvAsInt(key string, fallback int) int {
 	}
 
 	parsed, err := strconv.Atoi(value)
+	if err != nil {
+		return fallback
+	}
+
+	return parsed
+}
+
+func getEnvAsDuration(key string, fallback time.Duration) time.Duration {
+	value := os.Getenv(key)
+	if value == "" {
+		return fallback
+	}
+
+	parsed, err := time.ParseDuration(value)
 	if err != nil {
 		return fallback
 	}

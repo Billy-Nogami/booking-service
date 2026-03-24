@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/transport/http/openapi"
+	authusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/auth"
 	roomusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/room"
 	scheduleusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/schedule"
 	slotusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/slot"
@@ -15,17 +16,20 @@ import (
 )
 
 type APIHandler struct {
+	authService     *authusecase.Service
 	roomService     *roomusecase.Service
 	scheduleService *scheduleusecase.Service
 	slotService     *slotusecase.Service
 }
 
 func NewAPIHandler(
+	authService *authusecase.Service,
 	roomService *roomusecase.Service,
 	scheduleService *scheduleusecase.Service,
 	slotService *slotusecase.Service,
 ) *APIHandler {
 	return &APIHandler{
+		authService:     authService,
 		roomService:     roomService,
 		scheduleService: scheduleService,
 		slotService:     slotService,

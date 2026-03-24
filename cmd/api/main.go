@@ -10,11 +10,13 @@ import (
 	"time"
 
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/config"
+	jwtplatform "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/platform/jwt"
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/platform/migrations"
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/platform/postgres"
 	postgresrepo "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/repository/postgres"
 	httptransport "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/transport/http"
 	httphandler "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/transport/http/handler"
+	authusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/auth"
 	roomusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/room"
 	scheduleusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/schedule"
 	slotusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/slot"
@@ -37,15 +39,18 @@ func main() {
 
 	roomRepository := postgresrepo.NewRoomRepository(db)
 	roomService := roomusecase.NewService(roomRepository)
+	userRepository := postgresrepo.NewUserRepository(db)
+	jwtService := jwtplatform.NewService(cfg.JWT.Secret, cfg.JWT.TTL)
+	authService := authusecase.NewService(userRepository, jwtService)
 	scheduleRepository := postgresrepo.NewScheduleRepository(db)
 	scheduleService := scheduleusecase.NewService(roomRepository, scheduleRepository)
 	slotRepository := postgresrepo.NewSlotRepository(db)
 	slotService := slotusecase.NewService(roomRepository, scheduleRepository, slotRepository)
-	apiHandler := httphandler.NewAPIHandler(roomService, scheduleService, slotService)
+	apiHandler := httphandler.NewAPIHandler(authService, roomService, scheduleService, slotService)
 
 	server := &http.Server{
 		Addr:              cfg.HTTP.Address,
-		Handler:           httptransport.NewRouter(apiHandler),
+		Handler:           httptransport.NewRouter(apiHandler, authService),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

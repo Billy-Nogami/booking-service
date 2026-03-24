@@ -5,9 +5,10 @@ import (
 
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/transport/http/handler"
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/transport/http/openapi"
+	authusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/auth"
 )
 
-func NewRouter(apiHandler openapi.ServerInterface) http.Handler {
+func NewRouter(apiHandler openapi.ServerInterface, authService *authusecase.Service) http.Handler {
 	mux := http.NewServeMux()
 
 	healthHandler := handler.NewHealthHandler()
@@ -18,5 +19,9 @@ func NewRouter(apiHandler openapi.ServerInterface) http.Handler {
 	return openapi.HandlerWithOptions(apiHandler, openapi.StdHTTPServerOptions{
 		BaseRouter:       mux,
 		ErrorHandlerFunc: handler.ErrorHandler,
+		Middlewares: []openapi.MiddlewareFunc{
+			NewRoleMiddleware(),
+			NewAuthMiddleware(authService),
+		},
 	})
 }
