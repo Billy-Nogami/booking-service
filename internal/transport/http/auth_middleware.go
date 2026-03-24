@@ -1,19 +1,15 @@
 package http
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
 
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/domain"
+	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/transport/http/authctx"
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/transport/http/openapi"
 	authusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/auth"
 )
-
-type authContextKey string
-
-const authenticatedUserKey authContextKey = "authenticated_user"
 
 func NewAuthMiddleware(authService *authusecase.Service) openapi.MiddlewareFunc {
 	return func(next http.Handler) http.Handler {
@@ -36,7 +32,7 @@ func NewAuthMiddleware(authService *authusecase.Service) openapi.MiddlewareFunc 
 				return
 			}
 
-			next.ServeHTTP(w, r.WithContext(withAuthenticatedUser(r.Context(), user)))
+			next.ServeHTTP(w, r.WithContext(authctx.WithAuthenticatedUser(r.Context(), user)))
 		})
 	}
 }
@@ -50,7 +46,7 @@ func NewRoleMiddleware() openapi.MiddlewareFunc {
 				return
 			}
 
-			user, ok := AuthenticatedUserFromContext(r.Context())
+			user, ok := authctx.AuthenticatedUserFromContext(r.Context())
 			if !ok {
 				writeAuthError(w, http.StatusUnauthorized, openapi.UNAUTHORIZED, "authorization token is required")
 				return
@@ -64,15 +60,6 @@ func NewRoleMiddleware() openapi.MiddlewareFunc {
 			next.ServeHTTP(w, r)
 		})
 	}
-}
-
-func AuthenticatedUserFromContext(ctx context.Context) (domain.User, bool) {
-	user, ok := ctx.Value(authenticatedUserKey).(domain.User)
-	return user, ok
-}
-
-func withAuthenticatedUser(ctx context.Context, user domain.User) context.Context {
-	return context.WithValue(ctx, authenticatedUserKey, user)
 }
 
 func routeRoles(r *http.Request) ([]domain.Role, bool) {

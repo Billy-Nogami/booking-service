@@ -96,3 +96,14 @@ func mapSlot(slot domain.Slot) openapi.Slot {
 		End:    slot.EndTime.UTC(),
 	}
 }
+
+func mapBooking(booking domain.Booking) openapi.Booking {
+	return openapi.Booking{
+		Id:             parseUUID(booking.ID),
+		SlotId:         parseUUID(booking.SlotID),
+		UserId:         parseUUID(booking.UserID),
+		Status:         openapi.BookingStatus(booking.Status),
+		ConferenceLink: booking.ConferenceLink,
+		CreatedAt:      &booking.CreatedAt,
+	}
+}

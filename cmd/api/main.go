@@ -17,6 +17,7 @@ import (
 	httptransport "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/transport/http"
 	httphandler "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/transport/http/handler"
 	authusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/auth"
+	bookingusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/booking"
 	roomusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/room"
 	scheduleusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/schedule"
 	slotusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/slot"
@@ -46,7 +47,9 @@ func main() {
 	scheduleService := scheduleusecase.NewService(roomRepository, scheduleRepository)
 	slotRepository := postgresrepo.NewSlotRepository(db)
 	slotService := slotusecase.NewService(roomRepository, scheduleRepository, slotRepository)
-	apiHandler := httphandler.NewAPIHandler(authService, roomService, scheduleService, slotService)
+	bookingRepository := postgresrepo.NewBookingRepository(db)
+	bookingService := bookingusecase.NewService(bookingRepository, slotRepository)
+	apiHandler := httphandler.NewAPIHandler(authService, bookingService, roomService, scheduleService, slotService)
 
 	server := &http.Server{
 		Addr:              cfg.HTTP.Address,

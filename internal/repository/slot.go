@@ -9,5 +9,6 @@ import (
 
 type SlotRepository interface {
 	CreateManyIfNotExists(ctx context.Context, slots []domain.Slot) error
+	GetByID(ctx context.Context, slotID string) (domain.Slot, bool, error)
 	ListAvailableByRoomAndDate(ctx context.Context, roomID string, date time.Time) ([]domain.Slot, error)
 }

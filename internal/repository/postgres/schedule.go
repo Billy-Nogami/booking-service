@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strconv"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -70,18 +72,18 @@ func (r *ScheduleRepository) ExistsByRoomID(ctx context.Context, roomID string) 
 
 func (r *ScheduleRepository) GetByRoomID(ctx context.Context, roomID string) (domain.Schedule, bool, error) {
 	const query = `
-		SELECT id, room_id, days_of_week, to_char(start_time, 'HH24:MI'), to_char(end_time, 'HH24:MI')
+		SELECT id, room_id, array_to_string(days_of_week, ','), to_char(start_time, 'HH24:MI'), to_char(end_time, 'HH24:MI')
 		FROM schedules
 		WHERE room_id = $1
 	`
 
 	var schedule domain.Schedule
-	var daysOfWeek []int16
+	var daysOfWeekRaw string
 
 	err := r.db.QueryRowContext(ctx, query, roomID).Scan(
 		&schedule.ID,
 		&schedule.RoomID,
-		&daysOfWeek,
+		&daysOfWeekRaw,
 		&schedule.StartTime,
 		&schedule.EndTime,
 	)
@@ -93,8 +95,18 @@ func (r *ScheduleRepository) GetByRoomID(ctx context.Context, roomID string) (do
 		return domain.Schedule{}, false, fmt.Errorf("get schedule by room id: %w", err)
 	}
 
-	schedule.DaysOfWeek = make([]domain.Weekday, 0, len(daysOfWeek))
-	for _, day := range daysOfWeek {
+	if daysOfWeekRaw == "" {
+		return domain.Schedule{}, false, fmt.Errorf("get schedule by room id: empty days_of_week")
+	}
+
+	daysOfWeekParts := strings.Split(daysOfWeekRaw, ",")
+	schedule.DaysOfWeek = make([]domain.Weekday, 0, len(daysOfWeekParts))
+	for _, part := range daysOfWeekParts {
+		day, err := strconv.Atoi(part)
+		if err != nil {
+			return domain.Schedule{}, false, fmt.Errorf("parse schedule weekday: %w", err)
+		}
+
 		schedule.DaysOfWeek = append(schedule.DaysOfWeek, domain.Weekday(day))
 	}
 

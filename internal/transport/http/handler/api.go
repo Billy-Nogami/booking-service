@@ -9,6 +9,7 @@ import (
 
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/transport/http/openapi"
 	authusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/auth"
+	bookingusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/booking"
 	roomusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/room"
 	scheduleusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/schedule"
 	slotusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/slot"
@@ -17,6 +18,7 @@ import (
 
 type APIHandler struct {
 	authService     *authusecase.Service
+	bookingService  *bookingusecase.Service
 	roomService     *roomusecase.Service
 	scheduleService *scheduleusecase.Service
 	slotService     *slotusecase.Service
@@ -24,12 +26,14 @@ type APIHandler struct {
 
 func NewAPIHandler(
 	authService *authusecase.Service,
+	bookingService *bookingusecase.Service,
 	roomService *roomusecase.Service,
 	scheduleService *scheduleusecase.Service,
 	slotService *slotusecase.Service,
 ) *APIHandler {
 	return &APIHandler{
 		authService:     authService,
+		bookingService:  bookingService,
 		roomService:     roomService,
 		scheduleService: scheduleService,
 		slotService:     slotService,

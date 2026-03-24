@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
@@ -52,6 +53,31 @@ func (r *SlotRepository) CreateManyIfNotExists(ctx context.Context, slots []doma
 	}
 
 	return nil
+}
+
+func (r *SlotRepository) GetByID(ctx context.Context, slotID string) (domain.Slot, bool, error) {
+	const query = `
+		SELECT id, room_id, start_time, end_time
+		FROM slots
+		WHERE id = $1
+	`
+
+	var slot domain.Slot
+	err := r.db.QueryRowContext(ctx, query, slotID).Scan(
+		&slot.ID,
+		&slot.RoomID,
+		&slot.StartTime,
+		&slot.EndTime,
+	)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return domain.Slot{}, false, nil
+		}
+
+		return domain.Slot{}, false, fmt.Errorf("get slot by id: %w", err)
+	}
+
+	return slot, true, nil
 }
 
 func (r *SlotRepository) ListAvailableByRoomAndDate(ctx context.Context, roomID string, date time.Time) ([]domain.Slot, error) {
