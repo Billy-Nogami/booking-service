@@ -16,7 +16,7 @@ func NewRouter(apiHandler openapi.ServerInterface, authService *authusecase.Serv
 	mux.Handle("GET /", healthHandler)
 	mux.Handle("GET /_info", healthHandler)
 
-	return openapi.HandlerWithOptions(apiHandler, openapi.StdHTTPServerOptions{
+	handler := openapi.HandlerWithOptions(apiHandler, openapi.StdHTTPServerOptions{
 		BaseRouter:       mux,
 		ErrorHandlerFunc: handler.ErrorHandler,
 		Middlewares: []openapi.MiddlewareFunc{
@@ -24,4 +24,6 @@ func NewRouter(apiHandler openapi.ServerInterface, authService *authusecase.Serv
 			NewAuthMiddleware(authService),
 		},
 	})
+
+	return NewRequestLoggingMiddleware(handler)
 }
