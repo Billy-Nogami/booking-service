@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/config"
+	conferenceplatform "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/platform/conference"
 	jwtplatform "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/platform/jwt"
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/platform/migrations"
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/platform/postgres"
@@ -48,7 +49,8 @@ func main() {
 	slotRepository := postgresrepo.NewSlotRepository(db)
 	slotService := slotusecase.NewService(roomRepository, scheduleRepository, slotRepository)
 	bookingRepository := postgresrepo.NewBookingRepository(db)
-	bookingService := bookingusecase.NewService(bookingRepository, slotRepository)
+	conferenceClient := conferenceplatform.NewClient(cfg.Conference.BaseURL, cfg.Conference.Timeout)
+	bookingService := bookingusecase.NewService(bookingRepository, slotRepository, conferenceClient)
 	apiHandler := httphandler.NewAPIHandler(authService, bookingService, roomService, scheduleService, slotService)
 
 	server := &http.Server{

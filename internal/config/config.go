@@ -8,22 +8,25 @@ import (
 )
 
 const (
-	defaultHTTPAddress  = ":8080"
-	defaultPostgresHost = "postgres"
-	defaultPostgresPort = 5432
-	defaultPostgresUser = "booking_service"
-	defaultPostgresPass = "booking_service"
-	defaultPostgresDB   = "booking_service"
-	defaultPostgresSSL  = "disable"
-	defaultMaxConns     = int32(10)
-	defaultJWTSecret    = "booking-service-dev-secret"
-	defaultJWTTTL       = 24 * time.Hour
+	defaultHTTPAddress       = ":8080"
+	defaultPostgresHost      = "postgres"
+	defaultPostgresPort      = 5432
+	defaultPostgresUser      = "booking_service"
+	defaultPostgresPass      = "booking_service"
+	defaultPostgresDB        = "booking_service"
+	defaultPostgresSSL       = "disable"
+	defaultMaxConns          = int32(10)
+	defaultJWTSecret         = "booking-service-dev-secret"
+	defaultJWTTTL            = 24 * time.Hour
+	defaultConferenceBaseURL = "http://localhost:8081"
+	defaultConferenceTimeout = 2 * time.Second
 )
 
 type Config struct {
-	HTTP     HTTPConfig
-	JWT      JWTConfig
-	Postgres PostgresConfig
+	Conference ConferenceConfig
+	HTTP       HTTPConfig
+	JWT        JWTConfig
+	Postgres   PostgresConfig
 }
 
 type HTTPConfig struct {
@@ -45,8 +48,17 @@ type JWTConfig struct {
 	TTL    time.Duration
 }
 
+type ConferenceConfig struct {
+	BaseURL string
+	Timeout time.Duration
+}
+
 func Load() Config {
 	return Config{
+		Conference: ConferenceConfig{
+			BaseURL: getEnv("CONFERENCE_BASE_URL", defaultConferenceBaseURL),
+			Timeout: getEnvAsDuration("CONFERENCE_TIMEOUT", defaultConferenceTimeout),
+		},
 		HTTP: HTTPConfig{
 			Address: getEnv("APP_ADDRESS", defaultHTTPAddress),
 		},

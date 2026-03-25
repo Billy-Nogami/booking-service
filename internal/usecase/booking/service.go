@@ -3,7 +3,6 @@ package booking
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 	"time"
 
@@ -18,7 +17,12 @@ const (
 
 type Service struct {
 	bookingRepository repository.BookingRepository
+	conferenceService ConferenceService
 	slotRepository    repository.SlotRepository
+}
+
+type ConferenceService interface {
+	CreateLink(ctx context.Context, slotID, userID string) (string, error)
 }
 
 type CreateInput struct {
@@ -44,9 +48,14 @@ type CancelInput struct {
 	UserID    string
 }
 
-func NewService(bookingRepository repository.BookingRepository, slotRepository repository.SlotRepository) *Service {
+func NewService(
+	bookingRepository repository.BookingRepository,
+	slotRepository repository.SlotRepository,
+	conferenceService ConferenceService,
+) *Service {
 	return &Service{
 		bookingRepository: bookingRepository,
+		conferenceService: conferenceService,
 		slotRepository:    slotRepository,
 	}
 }
@@ -76,7 +85,10 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (domain.Booking
 		Status: domain.BookingStatusActive,
 	}
 	if input.CreateConferenceLink {
-		link := buildConferenceLink(slotID)
+		link, err := s.conferenceService.CreateLink(ctx, slotID, userID)
+		if err != nil {
+			return domain.Booking{}, err
+		}
 		booking.ConferenceLink = &link
 	}
 
@@ -170,8 +182,4 @@ func normalizePagination(page, pageSize int) (int, int, error) {
 	}
 
 	return page, pageSize, nil
-}
-
-func buildConferenceLink(slotID string) string {
-	return fmt.Sprintf("https://conference.local/slots/%s", slotID)
 }

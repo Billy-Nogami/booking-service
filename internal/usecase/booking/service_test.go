@@ -15,7 +15,7 @@ func TestServiceCreate(t *testing.T) {
 	t.Run("invalid input", func(t *testing.T) {
 		t.Parallel()
 
-		service := NewService(&bookingRepositoryStub{}, &bookingSlotRepositoryStub{})
+		service := NewService(&bookingRepositoryStub{}, &bookingSlotRepositoryStub{}, bookingConferenceServiceStub{})
 
 		_, err := service.Create(context.Background(), CreateInput{})
 		if !errors.Is(err, domain.ErrInvalidInput) {
@@ -29,6 +29,7 @@ func TestServiceCreate(t *testing.T) {
 		service := NewService(
 			&bookingRepositoryStub{},
 			&bookingSlotRepositoryStub{found: false},
+			bookingConferenceServiceStub{},
 		)
 
 		_, err := service.Create(context.Background(), CreateInput{
@@ -52,6 +53,7 @@ func TestServiceCreate(t *testing.T) {
 					StartTime: time.Now().UTC().Add(-time.Hour),
 				},
 			},
+			bookingConferenceServiceStub{},
 		)
 
 		_, err := service.Create(context.Background(), CreateInput{
@@ -83,6 +85,9 @@ func TestServiceCreate(t *testing.T) {
 					StartTime: time.Now().UTC().Add(time.Hour),
 				},
 			},
+			bookingConferenceServiceStub{
+				link: "https://conference.local/slots/slot-1",
+			},
 		)
 
 		booking, err := service.Create(context.Background(), CreateInput{
@@ -104,6 +109,31 @@ func TestServiceCreate(t *testing.T) {
 		}
 	})
 
+	t.Run("conference service failure", func(t *testing.T) {
+		t.Parallel()
+
+		service := NewService(
+			&bookingRepositoryStub{},
+			&bookingSlotRepositoryStub{
+				found: true,
+				slot: domain.Slot{
+					ID:        "slot-1",
+					StartTime: time.Now().UTC().Add(time.Hour),
+				},
+			},
+			bookingConferenceServiceStub{err: errors.New("conference unavailable")},
+		)
+
+		_, err := service.Create(context.Background(), CreateInput{
+			SlotID:               "slot-1",
+			UserID:               "user-1",
+			CreateConferenceLink: true,
+		})
+		if err == nil {
+			t.Fatal("expected error from conference service")
+		}
+	})
+
 	t.Run("slot already booked", func(t *testing.T) {
 		t.Parallel()
 
@@ -116,6 +146,7 @@ func TestServiceCreate(t *testing.T) {
 					StartTime: time.Now().UTC().Add(time.Hour),
 				},
 			},
+			bookingConferenceServiceStub{},
 		)
 
 		_, err := service.Create(context.Background(), CreateInput{
@@ -134,7 +165,7 @@ func TestServiceList(t *testing.T) {
 	t.Run("invalid pagination", func(t *testing.T) {
 		t.Parallel()
 
-		service := NewService(&bookingRepositoryStub{}, &bookingSlotRepositoryStub{})
+		service := NewService(&bookingRepositoryStub{}, &bookingSlotRepositoryStub{}, bookingConferenceServiceStub{})
 
 		_, err := service.List(context.Background(), ListInput{Page: 0, PageSize: 101})
 		if !errors.Is(err, domain.ErrInvalidInput) {
@@ -149,7 +180,7 @@ func TestServiceList(t *testing.T) {
 			listResult: []domain.Booking{{ID: "booking-1"}},
 			total:      1,
 		}
-		service := NewService(repo, &bookingSlotRepositoryStub{})
+		service := NewService(repo, &bookingSlotRepositoryStub{}, bookingConferenceServiceStub{})
 
 		result, err := service.List(context.Background(), ListInput{})
 		if err != nil {
@@ -170,7 +201,7 @@ func TestServiceListMy(t *testing.T) {
 	t.Run("invalid input", func(t *testing.T) {
 		t.Parallel()
 
-		service := NewService(&bookingRepositoryStub{}, &bookingSlotRepositoryStub{})
+		service := NewService(&bookingRepositoryStub{}, &bookingSlotRepositoryStub{}, bookingConferenceServiceStub{})
 
 		_, err := service.ListMy(context.Background(), "")
 		if !errors.Is(err, domain.ErrInvalidInput) {
@@ -184,7 +215,7 @@ func TestServiceListMy(t *testing.T) {
 		repo := &bookingRepositoryStub{
 			listMyResult: []domain.Booking{{ID: "booking-1"}},
 		}
-		service := NewService(repo, &bookingSlotRepositoryStub{})
+		service := NewService(repo, &bookingSlotRepositoryStub{}, bookingConferenceServiceStub{})
 
 		bookings, err := service.ListMy(context.Background(), "user-1")
 		if err != nil {
@@ -208,6 +239,7 @@ func TestServiceCancel(t *testing.T) {
 		service := NewService(
 			&bookingRepositoryStub{found: false},
 			&bookingSlotRepositoryStub{},
+			bookingConferenceServiceStub{},
 		)
 
 		_, err := service.Cancel(context.Background(), CancelInput{
@@ -232,6 +264,7 @@ func TestServiceCancel(t *testing.T) {
 				},
 			},
 			&bookingSlotRepositoryStub{},
+			bookingConferenceServiceStub{},
 		)
 
 		_, err := service.Cancel(context.Background(), CancelInput{
@@ -254,7 +287,7 @@ func TestServiceCancel(t *testing.T) {
 				Status: domain.BookingStatusCancelled,
 			},
 		}
-		service := NewService(repo, &bookingSlotRepositoryStub{})
+		service := NewService(repo, &bookingSlotRepositoryStub{}, bookingConferenceServiceStub{})
 
 		booking, err := service.Cancel(context.Background(), CancelInput{
 			BookingID: "booking-1",
@@ -287,7 +320,7 @@ func TestServiceCancel(t *testing.T) {
 				Status: domain.BookingStatusCancelled,
 			},
 		}
-		service := NewService(repo, &bookingSlotRepositoryStub{})
+		service := NewService(repo, &bookingSlotRepositoryStub{}, bookingConferenceServiceStub{})
 
 		booking, err := service.Cancel(context.Background(), CancelInput{
 			BookingID: "booking-1",
@@ -378,4 +411,17 @@ func (s *bookingSlotRepositoryStub) GetByID(context.Context, string) (domain.Slo
 
 func (s *bookingSlotRepositoryStub) ListAvailableByRoomAndDate(context.Context, string, time.Time) ([]domain.Slot, error) {
 	return nil, nil
+}
+
+type bookingConferenceServiceStub struct {
+	link string
+	err  error
+}
+
+func (s bookingConferenceServiceStub) CreateLink(context.Context, string, string) (string, error) {
+	if s.err != nil {
+		return "", s.err
+	}
+
+	return s.link, nil
 }
