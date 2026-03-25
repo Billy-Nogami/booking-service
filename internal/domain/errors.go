@@ -3,6 +3,7 @@ package domain
 import "errors"
 
 var (
+	ErrUserExists      = errors.New("user already exists")
 	ErrInvalidInput    = errors.New("invalid input")
 	ErrRoomNotFound    = errors.New("room not found")
 	ErrScheduleExists  = errors.New("schedule already exists")

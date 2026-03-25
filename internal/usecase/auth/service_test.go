@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/domain"
+	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/platform/password"
 )
 
 func TestServiceDummyLogin(t *testing.T) {
@@ -74,6 +75,137 @@ func TestServiceDummyLogin(t *testing.T) {
 		}
 		if tokenService.generatedUser.ID != existingUser.ID {
 			t.Fatalf("expected token generated for existing user, got %#v", tokenService.generatedUser)
+		}
+	})
+}
+
+func TestServiceRegister(t *testing.T) {
+	t.Parallel()
+
+	t.Run("invalid input", func(t *testing.T) {
+		t.Parallel()
+
+		service := NewService(&authUserRepositoryStub{}, &authTokenServiceStub{})
+
+		_, err := service.Register(context.Background(), RegisterInput{
+			Email:    " ",
+			Password: "secret",
+			Role:     "user",
+		})
+		if !errors.Is(err, domain.ErrInvalidInput) {
+			t.Fatalf("expected invalid input error, got %v", err)
+		}
+	})
+
+	t.Run("user already exists", func(t *testing.T) {
+		t.Parallel()
+
+		service := NewService(&authUserRepositoryStub{
+			found: true,
+			getResult: domain.User{
+				ID:    "user-1",
+				Email: "user@example.com",
+				Role:  domain.RoleUser,
+			},
+		}, &authTokenServiceStub{})
+
+		_, err := service.Register(context.Background(), RegisterInput{
+			Email:    "user@example.com",
+			Password: "secret",
+			Role:     "user",
+		})
+		if !errors.Is(err, domain.ErrUserExists) {
+			t.Fatalf("expected user exists error, got %v", err)
+		}
+	})
+
+	t.Run("success", func(t *testing.T) {
+		t.Parallel()
+
+		userRepo := &authUserRepositoryStub{
+			createResult: domain.User{
+				ID:    "user-1",
+				Email: "user@example.com",
+				Role:  domain.RoleUser,
+			},
+		}
+		service := NewService(userRepo, &authTokenServiceStub{})
+
+		user, err := service.Register(context.Background(), RegisterInput{
+			Email:    " user@example.com ",
+			Password: "secret",
+			Role:     "user",
+		})
+		if err != nil {
+			t.Fatalf("expected no error, got %v", err)
+		}
+		if user.ID != "user-1" {
+			t.Fatalf("expected user-1, got %q", user.ID)
+		}
+		if userRepo.createdUser.Email != "user@example.com" {
+			t.Fatalf("expected trimmed email, got %q", userRepo.createdUser.Email)
+		}
+		if userRepo.createdUser.PasswordHash == "" {
+			t.Fatal("expected password hash to be set")
+		}
+	})
+}
+
+func TestServiceLogin(t *testing.T) {
+	t.Parallel()
+
+	t.Run("invalid input", func(t *testing.T) {
+		t.Parallel()
+
+		service := NewService(&authUserRepositoryStub{}, &authTokenServiceStub{})
+
+		_, err := service.Login(context.Background(), LoginInput{})
+		if !errors.Is(err, domain.ErrInvalidInput) {
+			t.Fatalf("expected invalid input error, got %v", err)
+		}
+	})
+
+	t.Run("invalid credentials", func(t *testing.T) {
+		t.Parallel()
+
+		service := NewService(&authUserRepositoryStub{}, &authTokenServiceStub{})
+
+		_, err := service.Login(context.Background(), LoginInput{
+			Email:    "user@example.com",
+			Password: "secret",
+		})
+		if !errors.Is(err, domain.ErrUnauthorized) {
+			t.Fatalf("expected unauthorized error, got %v", err)
+		}
+	})
+
+	t.Run("success", func(t *testing.T) {
+		t.Parallel()
+
+		registeredUser := domain.User{
+			ID:           "user-1",
+			Email:        "user@example.com",
+			Role:         domain.RoleUser,
+			PasswordHash: mustHashPassword(t, "secret"),
+		}
+		tokenService := &authTokenServiceStub{generateResult: "login-token"}
+		service := NewService(&authUserRepositoryStub{
+			found:     true,
+			getResult: registeredUser,
+		}, tokenService)
+
+		token, err := service.Login(context.Background(), LoginInput{
+			Email:    " user@example.com ",
+			Password: "secret",
+		})
+		if err != nil {
+			t.Fatalf("expected no error, got %v", err)
+		}
+		if token != "login-token" {
+			t.Fatalf("expected login-token, got %q", token)
+		}
+		if tokenService.generatedUser.ID != "user-1" {
+			t.Fatalf("expected token for user-1, got %#v", tokenService.generatedUser)
 		}
 	})
 }
@@ -188,4 +320,15 @@ func (s *authTokenServiceStub) Parse(token string) (domain.User, error) {
 		return domain.User{}, s.parseErr
 	}
 	return s.parseResult, nil
+}
+
+func mustHashPassword(t *testing.T, value string) string {
+	t.Helper()
+
+	hash, err := password.Hash(value)
+	if err != nil {
+		t.Fatalf("hash password: %v", err)
+	}
+
+	return hash
 }

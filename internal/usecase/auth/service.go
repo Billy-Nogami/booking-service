@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/domain"
+	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/platform/password"
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/repository"
 )
 
@@ -30,6 +31,17 @@ type DummyLoginInput struct {
 	Role string
 }
 
+type RegisterInput struct {
+	Email    string
+	Password string
+	Role     string
+}
+
+type LoginInput struct {
+	Email    string
+	Password string
+}
+
 func NewService(userRepository repository.UserRepository, tokenService TokenService) *Service {
 	return &Service{
 		userRepository: userRepository,
@@ -51,6 +63,61 @@ func (s *Service) DummyLogin(ctx context.Context, input DummyLoginInput) (string
 	return s.tokenService.Generate(user)
 }
 
+func (s *Service) Register(ctx context.Context, input RegisterInput) (domain.User, error) {
+	email := strings.TrimSpace(input.Email)
+	passwordValue := strings.TrimSpace(input.Password)
+	if email == "" || passwordValue == "" {
+		return domain.User{}, domain.ErrInvalidInput
+	}
+
+	role, err := validateRole(input.Role)
+	if err != nil {
+		return domain.User{}, err
+	}
+
+	_, found, err := s.userRepository.GetByEmail(ctx, email)
+	if err != nil {
+		return domain.User{}, err
+	}
+	if found {
+		return domain.User{}, domain.ErrUserExists
+	}
+
+	passwordHash, err := password.Hash(passwordValue)
+	if err != nil {
+		return domain.User{}, err
+	}
+
+	return s.userRepository.Create(ctx, domain.User{
+		Email:        email,
+		PasswordHash: passwordHash,
+		Role:         role,
+	})
+}
+
+func (s *Service) Login(ctx context.Context, input LoginInput) (string, error) {
+	email := strings.TrimSpace(input.Email)
+	passwordValue := strings.TrimSpace(input.Password)
+	if email == "" || passwordValue == "" {
+		return "", domain.ErrInvalidInput
+	}
+
+	user, found, err := s.userRepository.GetByEmail(ctx, email)
+	if err != nil {
+		return "", err
+	}
+	if !found || user.PasswordHash == "" {
+		return "", domain.ErrUnauthorized
+	}
+
+	matches, err := password.Compare(passwordValue, user.PasswordHash)
+	if err != nil || !matches {
+		return "", domain.ErrUnauthorized
+	}
+
+	return s.tokenService.Generate(user)
+}
+
 func (s *Service) Authenticate(token string) (domain.User, error) {
 	user, err := s.tokenService.Parse(strings.TrimSpace(token))
 	if err != nil {
@@ -65,7 +132,7 @@ func (s *Service) Authenticate(token string) (domain.User, error) {
 }
 
 func IsInvalidInput(err error) bool {
-	return errors.Is(err, domain.ErrInvalidInput)
+	return errors.Is(err, domain.ErrInvalidInput) || errors.Is(err, domain.ErrUserExists)
 }
 
 func IsUnauthorized(err error) bool {

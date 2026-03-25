@@ -7,6 +7,7 @@ import (
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/domain"
 	"github.com/avito-internships/test-backend-1-Billy-Nogami/internal/transport/http/openapi"
 	roomusecase "github.com/avito-internships/test-backend-1-Billy-Nogami/internal/usecase/room"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 func (h *APIHandler) PostRoomsCreate(w http.ResponseWriter, r *http.Request) {
@@ -68,6 +69,15 @@ func mapRoom(room domain.Room) openapi.Room {
 		Description: room.Description,
 		Capacity:    room.Capacity,
 		CreatedAt:   &room.CreatedAt,
+	}
+}
+
+func mapUser(user domain.User) openapi.User {
+	return openapi.User{
+		Id:        parseUUID(user.ID),
+		Email:     openapi_types.Email(user.Email),
+		Role:      openapi.UserRole(user.Role),
+		CreatedAt: &user.CreatedAt,
 	}
 }
 
